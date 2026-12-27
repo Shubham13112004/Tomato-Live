@@ -1,0 +1,40 @@
+# Local production-like run:
+#   docker compose up --build
+#
+# With managed Postgres instead of the embedded database:
+#   docker compose --profile postgres up --build
+services:
+  app:
+    build: .
+    image: tomato-live:local
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: local-dev-secret-change-me-32-chars
+      WEBHOOK_SECRET: whsec_aiopen_r2_test
+      EVAL_MODE: "true"
+      SEED_DEMO: "true"
+      PAYMENT_GATE: accept
+      OFFER_TTL_SECONDS: "30"
+      RIDER_SILENCE_SECONDS: "60"
+      # DATABASE_URL: postgres://tomato:tomato@postgres:5432/tomato   # with --profile postgres
+    volumes:
+      - tomato-data:/app/.data
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: tomato
+      POSTGRES_DB: tomato
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  tomato-data:
+  postgres-data:
