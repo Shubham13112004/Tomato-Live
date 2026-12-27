@@ -219,7 +219,7 @@ question ──► intent (where / why late) ──► tool planner
 | In-memory `EventBus` | simplest correct fan-out for one instance | needs Redis pub/sub for multi-instance (interface is ready) |
 | Geohash cell index instead of PostGIS | no extension required, 20 writes/s is trivial | cell-size tuning per city density |
 | Optimistic `WHERE status = $from` transitions | no long-lived locks on read paths | caller must retry on `409 CONCURRENT_MODIFICATION` |
-| Opportunistic batching at accept time | keeps the offer model simple (one offer = one order) | a true route optimiser would batch at dispatch time and re-sequence pickups |
+| Opportunistic batching at accept time (opt-in, default off) | keeps the offer model simple (one offer = one order) and never hides work from a rider client | a true route optimiser would batch at dispatch time and re-sequence pickups; enable with `BATCH_ENABLED=true` |
 | Payment exempt in eval mode | keeps dispatch benchmarks honest | documented; production default is `PAYMENT_GATE=accept` |
 
 **Scaling story (documented, not built):** N stateless API instances + N workers; Postgres as the source of

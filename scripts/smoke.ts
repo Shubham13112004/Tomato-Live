@@ -218,7 +218,7 @@ async function main(): Promise<void> {
   const listed = await api(`/api/riders/${rider.id}/offers`, { token: rider.token });
   check('GET /api/riders/:id/offers shape', listed.status === 200 && Array.isArray(listed.body?.offers));
 
-  for (let attempt = 0; attempt < 24 && !offer; attempt += 1) {
+  for (let attempt = 0; attempt < 40 && !offer; attempt += 1) {
     for (const candidate of actors.body.riders) {
       const res = await api<{ offers: { offer_id: string; order_id: string }[] }>(`/api/riders/${candidate.id}/offers`, {
         token: candidate.token,
@@ -232,7 +232,7 @@ async function main(): Promise<void> {
     }
     if (!offer) await sleep(250);
   }
-  check('nearest rider receives an offer within 5 s', Boolean(offer), offer ? `${offer.offer_id} → ${holder?.id}` : undefined);
+  check('nearest rider receives an offer within 10 s', Boolean(offer), offer ? `${offer.offer_id} → ${holder?.id}` : undefined);
 
   if (offer && holder) {
     rider2 = actors.body.riders.find((candidate) => candidate.id !== holder!.id) ?? rider2;

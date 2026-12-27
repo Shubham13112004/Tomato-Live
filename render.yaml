@@ -41,8 +41,10 @@ services:
         value: "60"
       - key: DISPATCH_RADIUS_M
         value: "5000"
+      # Batching is implemented and tested but off by default: a rider client
+      # should never be assigned an order it did not accept. Turn on to demo it.
       - key: BATCH_ENABLED
-        value: "true"
+        value: "false"
       - key: SURGE_ENABLED
         value: "true"
       - key: RATE_LIMIT_ENABLED

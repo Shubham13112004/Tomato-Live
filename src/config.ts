@@ -129,7 +129,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dispatchRetryMs: num(env, 'DISPATCH_RETRY_MS', 4000),
     offerTtlSeconds: num(env, 'OFFER_TTL_SECONDS', 30),
     riderSilenceSeconds: num(env, 'RIDER_SILENCE_SECONDS', 60),
-    batchEnabled: bool(env, 'BATCH_ENABLED', true),
+    batchEnabled: bool(env, 'BATCH_ENABLED', false),
     batchRadiusM: num(env, 'BATCH_RADIUS_M', 900),
     surgeEnabled: bool(env, 'SURGE_ENABLED', true),
     workerConcurrency: num(env, 'WORKER_CONCURRENCY', 8),
