@@ -1,0 +1,61 @@
+# Render Blueprint — one click deploy of Tomato Live.
+#
+#   1. Push this repo to GitHub (public).
+#   2. Render dashboard → New + → Blueprint → pick this repo → Apply.
+#   3. Wait for the first build, open https://<service>.onrender.com and check /docs.
+#
+# The service runs with the embedded PGlite database (no external dependency).
+# For durable production data, create a free Neon Postgres and paste its URL into
+# the DATABASE_URL env var (see DEPLOY.md).
+services:
+  - type: web
+    name: tomato-live
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: EVAL_MODE
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      - key: DEMO_PASSWORD
+        value: Password123!
+      - key: PAYMENT_GATE
+        value: accept
+      - key: AUTO_ACCEPT_AFTER_PAYMENT
+        value: "true"
+      - key: OFFER_TTL_SECONDS
+        value: "30"
+      - key: RIDER_SILENCE_SECONDS
+        value: "60"
+      - key: DISPATCH_RADIUS_M
+        value: "5000"
+      - key: BATCH_ENABLED
+        value: "true"
+      - key: SURGE_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
+      # Optional: managed Postgres (Neon/Supabase/Render). Leave unset for PGlite.
+      - key: DATABASE_URL
+        sync: false
+      # Optional: OpenAI-compatible LLM for the support agent.
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false

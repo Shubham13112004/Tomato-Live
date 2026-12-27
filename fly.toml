@@ -1,0 +1,38 @@
+# Fly.io config. `fly launch --copy-config` then:
+#   fly volumes create tomato_data --size 1 --region sin
+#   fly secrets set JWT_SECRET=... WEBHOOK_SECRET=whsec_aiopen_r2_test EVAL_MODE=true
+#   fly deploy
+app = "tomato-live"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  HOST = "0.0.0.0"
+  NODE_ENV = "production"
+  PGLITE_DIR = "/app/.data/pglite"
+  EVAL_MODE = "true"
+  SEED_DEMO = "true"
+  PAYMENT_GATE = "accept"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 100
+    hard_limit = 200
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[mounts]
+  source = "tomato_data"
+  destination = "/app/.data"
