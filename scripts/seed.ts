@@ -12,7 +12,7 @@ import { seedDemo } from '../src/services/seed.js';
 async function main(): Promise<void> {
   const { app, ctx } = await buildApp({ logger: false });
   try {
-    await seedDemo(ctx.db, ctx.config, ctx.log);
+    await seedDemo(ctx.db, ctx.config, app.log);
     const counts = await ctx.db.query<{ actors: number; orders: number; riders: number }>(
       `SELECT (SELECT COUNT(*)::int FROM actors) AS actors,
               (SELECT COUNT(*)::int FROM riders) AS riders,
