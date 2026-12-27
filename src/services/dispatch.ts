@@ -161,9 +161,15 @@ export class DispatchService {
     );
     const excluded = recent.map((row) => row.rider_id);
 
-    const candidates = await this.#locations.nearestRiders(restaurant, radius, {
+    // Prefer riders without a pending offer so one rider isn't flooded with
+    // offers that all time out; fall back to everyone when nobody else is free.
+    let candidates = await this.#locations.nearestRiders(restaurant, radius, {
       excludeRiderIds: excluded,
+      excludeOffered: true,
     });
+    if (candidates.length === 0) {
+      candidates = await this.#locations.nearestRiders(restaurant, radius, { excludeRiderIds: excluded });
+    }
 
     if (candidates.length === 0) {
       // Retry with a wider radius after a short pause. The sweeper is a second

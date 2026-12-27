@@ -16,6 +16,7 @@ services:
       EVAL_MODE: "true"
       SEED_DEMO: "true"
       PAYMENT_GATE: accept
+      BATCH_ENABLED: "false"
       OFFER_TTL_SECONDS: "30"
       RIDER_SILENCE_SECONDS: "60"
       # DATABASE_URL: postgres://tomato:tomato@postgres:5432/tomato   # with --profile postgres

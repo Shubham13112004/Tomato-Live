@@ -208,6 +208,50 @@ async function main(): Promise<void> {
     }
   };
 
+  const delivered = new Set<string>();
+  const pickedAt = new Map<string, number>();
+
+  /** Complete anything assigned to this rider (including dispatch-batched orders). */
+  const completeAssignments = async (rider: Rider): Promise<void> => {
+    const profile = await api<{ active_orders: { id: string; status: string }[]; offers?: unknown[] }>(
+      `/api/riders/${rider.id}`,
+      { token: rider.token },
+    );
+    const active = profile.body?.active_orders ?? [];
+    if (active.length > rider.capacity) {
+      stats.capacityViolations += 1;
+      if (VERBOSE) log('violation', `${rider.id} holds ${active.length} orders (capacity ${rider.capacity})`);
+    }
+    for (const order of active) {
+      if (order.status === 'READY') {
+        const res = await api(`/api/orders/${order.id}/status`, {
+          method: 'POST',
+          token: rider.token,
+          body: { status: 'PICKED_UP' },
+        });
+        if (res.status === 200) pickedAt.set(order.id, Date.now());
+      } else if (order.status === 'PICKED_UP') {
+        const picked = pickedAt.get(order.id) ?? Date.now() - 5000;
+        if (Date.now() - picked < 1200) continue;
+        const res = await api(`/api/orders/${order.id}/status`, {
+          method: 'POST',
+          token: rider.token,
+          body: { status: 'DELIVERED' },
+        });
+        if (res.status === 200 && !delivered.has(order.id)) {
+          delivered.add(order.id);
+          stats.delivered += 1;
+          const state = orders.get(order.id);
+          if (state) {
+            state.deliveredAt = Date.now();
+            state.status = 'DELIVERED';
+            deliveryDurations.push(state.deliveredAt - state.createdAt);
+          }
+        }
+      }
+    }
+  };
+
   const offerLoop = async (rider: Rider): Promise<void> => {
     while (running) {
       const listed = await api<{ offers: { offer_id: string; order_id: string }[] }>(`/api/riders/${rider.id}/offers`, {
@@ -229,42 +273,18 @@ async function main(): Promise<void> {
             order.accepts += 1;
             order.assignedAt = Date.now();
             order.riderId = rider.id;
-            order.status = 'READY';
             if (order.accepts > 1) stats.doubleAssignments += 1;
             if (order.offeredAt) assignmentLatencies.push(order.assignedAt - order.offeredAt);
             const previousRider = orderRider.get(order.id);
             if (previousRider && previousRider !== rider.id) stats.doubleAssignments += 1;
             orderRider.set(order.id, rider.id);
           }
-          const load = (riderLoad.get(rider.id) ?? 0) + 1;
-          riderLoad.set(rider.id, load);
-          if (load > rider.capacity) stats.capacityViolations += 1;
-
-          // complete the delivery quickly so capacity frees up again
-          void (async () => {
-            await sleep(1200);
-            await api(`/api/orders/${offer.order_id}/status`, { method: 'POST', token: rider.token, body: { status: 'PICKED_UP' } });
-            await sleep(1500);
-            const delivered = await api(`/api/orders/${offer.order_id}/status`, {
-              method: 'POST',
-              token: rider.token,
-              body: { status: 'DELIVERED' },
-            });
-            if (delivered.status === 200) {
-              stats.delivered += 1;
-              riderLoad.set(rider.id, Math.max(0, (riderLoad.get(rider.id) ?? 1) - 1));
-              if (order) {
-                order.deliveredAt = Date.now();
-                order.status = 'DELIVERED';
-                deliveryDurations.push(order.deliveredAt - order.createdAt);
-              }
-            }
-          })();
         } else if (accepted.status === 409) {
           stats.rejected += 1;
         }
       }
-      await sleep(800);
+      await completeAssignments(rider);
+      await sleep(700);
     }
   };
 

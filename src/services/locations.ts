@@ -169,12 +169,25 @@ export class LocationService {
   async nearestRiders(
     origin: LatLng,
     radiusM: number,
-    opts: { excludeRiderIds?: string[]; limit?: number; db?: Queryable } = {},
+    opts: {
+      excludeRiderIds?: string[];
+      limit?: number;
+      db?: Queryable;
+      /** Skip riders that already hold a live offer (spreads offers instead of stacking them). */
+      excludeOffered?: boolean;
+    } = {},
   ): Promise<RiderCandidate[]> {
     const db = opts.db ?? this.#db;
     const now = Date.now();
     const cells = coveringCells(origin, radiusM);
-    const placeholders = cells.map((_, i) => `$${i + 2}`).join(',');
+    const firstCellParam = opts.excludeOffered ? 3 : 2;
+    const placeholders = cells.map((_, i) => `$${i + firstCellParam}`).join(',');
+    const offeredClause = opts.excludeOffered
+      ? `AND NOT EXISTS (
+           SELECT 1 FROM offers f
+            WHERE f.rider_id = r.id AND f.status = 'OFFERED' AND f.expires_at > $2
+         )`
+      : '';
     const { rows } = await db.query<RiderRow & { active_orders: number }>(
       `SELECT r.*, (
           SELECT COUNT(*)::int FROM orders o
@@ -185,8 +198,11 @@ export class LocationService {
           AND r.status <> 'OFFLINE'
           AND r.last_seen_at IS NOT NULL
           AND r.last_seen_at >= $1
-          AND r.lat IS NOT NULL AND r.lng IS NOT NULL`,
-      [now - this.silenceMs, ...cells],
+          AND r.lat IS NOT NULL AND r.lng IS NOT NULL
+          ${offeredClause}`,
+      opts.excludeOffered
+        ? [now - this.silenceMs, now, ...cells]
+        : [now - this.silenceMs, ...cells],
     );
 
     const exclude = new Set(opts.excludeRiderIds ?? []);
