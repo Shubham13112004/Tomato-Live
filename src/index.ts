@@ -29,8 +29,11 @@ async function main(): Promise<void> {
 
   // Free-tier hosts suspend idle instances. A self-ping every 5 minutes keeps
   // the process (and therefore the SSE/webhook endpoints) responsive.
-  if (ctx.config.keepaliveUrl) {
-    const target = `${ctx.config.keepaliveUrl.replace(/\/$/, '')}/health`;
+  // Render exposes the public URL automatically, so a free instance keeps itself
+  // warm without extra configuration.
+  const keepaliveUrl = ctx.config.keepaliveUrl ?? process.env.RENDER_EXTERNAL_URL ?? null;
+  if (keepaliveUrl) {
+    const target = `${keepaliveUrl.replace(/\/$/, '')}/health`;
     const timer = setInterval(() => {
       void fetch(target, { signal: AbortSignal.timeout(20_000) })
         .then((res) => app.log.debug({ status: res.status }, 'keepalive ping'))

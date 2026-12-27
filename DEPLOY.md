@@ -112,10 +112,10 @@ Or `docker compose up --build` (add `--profile postgres` to run against a Postgr
 
 Render suspends a free instance after ~15 min without traffic. Three layers, use at least one:
 
-1. **Built-in**: the app's own scheduler pings its public URL every 5 minutes when `KEEPALIVE_URL` is set
-   (no extra service needed; a self-ping is enough to reset Render's idle timer).
+1. **Built-in**: the app pings its own `/health` every 5 minutes. On Render this needs **no configuration** —
+   `RENDER_EXTERNAL_URL` is detected automatically. Elsewhere set:
    ```
-   KEEPALIVE_URL = https://tomato-live.onrender.com/health
+   KEEPALIVE_URL = https://tomato-live.onrender.com
    ```
 2. **GitHub Actions cron** (`.github/workflows/keepalive.yml`) — set the repo variable
    `LIVE_URL=https://tomato-live.onrender.com` and it pings every 10 minutes.
